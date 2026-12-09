@@ -1,10 +1,17 @@
 # Lutrino
 
-Lutrino is a macOS app for browsing installed Homebrew packages, managing updates, and tracking app and tool releases from GitHub.
+Lutrino lets you manage the apps and command-line tools you get from Homebrew and GitHub Releases in one library.
+
+## Current support
+
+- **macOS.** The universal build runs on Apple silicon and Intel Macs.
+- **Homebrew.** Browse installed casks and formulae, check for updates, upgrade or uninstall packages, and hold packages at their current versions. These features use your existing Homebrew installation.
+- **GitHub Releases.** Paste a repository URL to install a compatible macOS app or command-line tool and track future releases. Lutrino can also suggest some apps already installed on your Mac for tracking.
+- **GitHub downloads.** Supports compatible disk images, ZIP and tar archives, and standalone command-line binaries. Lutrino opens `.pkg` files in macOS Installer and can verify published checksums when available.
 
 ## Install on macOS
 
-1. Download the universal `.dmg` from the [latest GitHub release](https://github.com/Blacklarch/lutrino/releases/latest). It supports Apple silicon and Intel Macs.
+1. Download the universal `.dmg` from the [latest GitHub release](https://github.com/Blacklarch/lutrino/releases/latest).
 2. Open the DMG and drag **Lutrino** into **Applications**.
 3. Open Lutrino from Applications. If Gatekeeper asks for approval, see [Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445).
 
