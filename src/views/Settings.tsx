@@ -1,5 +1,7 @@
 import { LayoutGroup, motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
+import { getVersion } from "@tauri-apps/api/app";
+import { version as buildVersion } from "../../src-tauri/tauri.conf.json";
 import { Switch, spring } from "../components/ui";
 import { live } from "../lib/homebrew";
 import { useSettings, type Settings as S } from "../lib/settings";
@@ -9,6 +11,16 @@ const isMac = /Mac/.test(navigator.platform);
 
 export function Settings({ hb }: { hb: Homebrew }) {
   const { settings, set, reset } = useSettings();
+  const [version, setVersion] = useState(buildVersion);
+
+  useEffect(() => {
+    if (!live) return;
+    let active = true;
+    void getVersion().then((installedVersion) => {
+      if (active) setVersion(installedVersion);
+    }, () => {});
+    return () => { active = false; };
+  }, []);
 
   return (
     <main className="panel main">
@@ -83,7 +95,7 @@ export function Settings({ hb }: { hb: Homebrew }) {
               <span className="muted">{hb.status?.version ?? "—"}</span>
             </Row>
             <Row title="Lutrino" desc={live ? "Using your Homebrew install." : "Showing sample data in a browser."}>
-              <span className="muted">0.1.0</span>
+              <span className="muted">{version}</span>
             </Row>
             <Row title="Keyboard shortcuts" desc={`Search ${isMac ? "⌘" : "Ctrl+"}K · Sidebar ${isMac ? "⌘" : "Ctrl+"}B · Settings ${isMac ? "⌘" : "Ctrl+"},`}>
               <span />

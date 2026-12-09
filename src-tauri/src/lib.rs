@@ -4,10 +4,21 @@
 mod github;
 mod homebrew;
 mod icons;
+#[cfg(target_os = "macos")]
+mod updater;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .setup(|app| {
+            updater::start(app.handle().clone());
+            Ok(())
+        });
+
+    builder
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             homebrew::brew_status,

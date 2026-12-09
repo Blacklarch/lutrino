@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { listen } from "@tauri-apps/api/event";
 import { Sidebar, type SidebarJob, type View } from "./components/Sidebar";
 import { useGithub } from "./lib/useGithub";
 import { github } from "./lib/github";
+import { live } from "./lib/homebrew";
 import { Toast, ease, quick, type Source } from "./components/ui";
 import { Library } from "./views/Library";
 import { Updates } from "./views/Updates";
@@ -39,7 +41,21 @@ export default function App() {
   const [uninstalling, setUninstalling] = useState<Item | null>(null);
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
   const hb = useHomebrew({ cleanup: settings.cleanup, checkOnLaunch: settings.checkOnLaunch });
-  const gh = useGithub(hb.notify);
+  const { notify } = hb;
+  const gh = useGithub(notify);
+
+  useEffect(() => {
+    if (!live) return;
+    let listening = true;
+    const unlisten = listen<string>("lutrino-update-installed", ({ payload: version }) => {
+      if (listening) notify("ok", `Lutrino ${version} is installed. Quit and reopen Lutrino to start using it.`);
+    }).catch(() => undefined);
+    return () => {
+      listening = false;
+      void unlisten.then((stop) => stop?.());
+    };
+  }, [notify]);
+
   const sideJob: SidebarJob | null = hb.job
     ? {
         title:

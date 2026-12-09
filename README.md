@@ -30,6 +30,25 @@ To keep Lutrino in Applications, run `open -R src-tauri/target/release/bundle/ma
 
 From the cloned repository, run `npm ci` if you haven't already. Then run `npm run tauri dev` to open Lutrino with live frontend reloads.
 
+## Publishing a macOS update
+
+Official builds check for newer stable releases at launch and every four hours while running. They verify the update signature and install it automatically. The new version starts the next time the user quits and reopens Lutrino.
+
+1. Bump the version in `src-tauri/tauri.conf.json` and use the same version for the GitHub release tag, prefixed with `v`.
+2. Prepare Developer ID signing and notarization for the public DMG. The updater signing key is separate from the Apple certificate. Use the private updater key that matches the public key in `src-tauri/tauri.release.conf.json`. [Tauri macOS signing and notarization](https://v2.tauri.app/distribute/sign/macos/)
+3. Build a universal DMG and generate its update manifest from the repository root. Adjust the key path if your copy is stored elsewhere.
+
+   ```sh
+   rustup target add aarch64-apple-darwin x86_64-apple-darwin
+   npm ci
+   export TAURI_SIGNING_PRIVATE_KEY="$HOME/.tauri/blacklarch-lutrino-updater.key"
+   npm run tauri build -- --target universal-apple-darwin --bundles app,dmg --config src-tauri/tauri.release.conf.json
+   bundle=src-tauri/target/universal-apple-darwin/release/bundle
+   node scripts/macos-update-manifest.mjs "$bundle/macos" > "$bundle/macos/latest.json"
+   ```
+
+4. Attach the DMG from `$bundle/dmg` and `Lutrino.app.tar.gz`, `Lutrino.app.tar.gz.sig`, and `latest.json` from `$bundle/macos` to a GitHub release with that tag. Publish it as the latest stable release after all four assets are attached. Users install the DMG the first time, and existing official builds download the signed app archive. [Tauri updater configuration](https://v2.tauri.app/plugin/updater/)
+
 ## Security
 
 See the [security policy](.github/SECURITY.md) for reporting vulnerabilities.
