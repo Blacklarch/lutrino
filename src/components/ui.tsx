@@ -128,7 +128,7 @@ export function PkgIcon({ pkg, size = 48 }: { pkg: Package; size?: number }) {
   // Not the app's own icon, so it came from the website.
   const fromSite = !!src && !(path && iconReady.get(path) === src);
   // GitHub avatars are full squares; other site logos get a plate.
-  const plate = fromSite && !/github\.com\//.test(site ?? "");
+  const plate = fromSite && !/^https?:\/\/(?:www\.)?github\.com\//.test(site ?? "");
 
   useEffect(() => {
     let alive = true;
