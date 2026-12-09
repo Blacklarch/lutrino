@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Sidebar, type SidebarJob, type View } from "./components/Sidebar";
 import { useGithub } from "./lib/useGithub";
@@ -55,6 +56,13 @@ export default function App() {
       void unlisten.then((stop) => stop?.());
     };
   }, [notify]);
+
+  useEffect(() => {
+    if (!live || !/Mac/.test(navigator.platform)) return;
+    void invoke("set_lutrino_auto_update", { enabled: settings.autoUpdateLutrino }).catch(() => {
+      notify("error", "Couldn’t apply Lutrino’s automatic update setting.");
+    });
+  }, [notify, settings.autoUpdateLutrino]);
 
   const sideJob: SidebarJob | null = hb.job
     ? {

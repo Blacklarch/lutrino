@@ -34,6 +34,8 @@ pub fn run() {
             github::github_scan,
             github::existing_paths,
             github::app_version,
+            #[cfg(target_os = "macos")]
+            updater::set_lutrino_auto_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

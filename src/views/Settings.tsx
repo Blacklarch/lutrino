@@ -81,6 +81,7 @@ export function Settings({ hb }: { hb: Homebrew }) {
           </Section>
 
           <Section title="Updates">
+            {isMac && <Toggle k="autoUpdateLutrino" title="Automatically update Lutrino" desc="Checks for and installs signed updates to the GitHub build of Lutrino." />}
             <Toggle k="checkOnLaunch" title="Check for updates when Lutrino opens" desc="Checks Homebrew and your tracked GitHub releases in the background each time you open Lutrino." />
             <Toggle k="cleanup" title="Remove old versions after updating" desc="Frees disk space. Turn off to keep the previous version around." />
           </Section>

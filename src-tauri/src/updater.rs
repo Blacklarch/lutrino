@@ -1,6 +1,7 @@
 use std::time::Duration;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::{Error, UpdaterExt};
+use tokio::sync::watch;
 
 const CHECK_INTERVAL: Duration = Duration::from_secs(4 * 60 * 60);
 
@@ -10,22 +11,41 @@ pub fn start(app: AppHandle) {
         return;
     }
 
+    // Wait for the webview to load the saved preference before checking.
+    let (sender, mut preference) = watch::channel(false);
+    app.manage(sender);
     tauri::async_runtime::spawn(async move {
-        // Let the app finish opening before any network or installation work.
-        tokio::time::sleep(Duration::from_secs(5)).await;
-        loop {
-            match install_available_update(&app).await {
-                Ok(Some(version)) => {
+        while preference.wait_for(|enabled| *enabled).await.is_ok() {
+            tokio::select! {
+                biased;
+                _ = preference.wait_for(|enabled| !*enabled) => {},
+                version = run_enabled(&app) => {
                     let _ = app.emit("lutrino-update-installed", version);
                     // The running process still reports its old version until reopened.
                     break;
-                }
-                Ok(None) | Err(Error::ReleaseNotFound) => {}
-                Err(error) => eprintln!("Lutrino updater: {error}"),
+                },
             }
-            tokio::time::sleep(CHECK_INTERVAL).await;
         }
     });
+}
+
+#[tauri::command]
+pub fn set_lutrino_auto_update(app: AppHandle, enabled: bool) {
+    if let Some(preference) = app.try_state::<watch::Sender<bool>>() {
+        let _ = preference.send(enabled);
+    }
+}
+
+async fn run_enabled(app: &AppHandle) -> String {
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    loop {
+        match install_available_update(app).await {
+            Ok(Some(version)) => return version,
+            Ok(None) | Err(Error::ReleaseNotFound) => {}
+            Err(error) => eprintln!("Lutrino updater: {error}"),
+        }
+        tokio::time::sleep(CHECK_INTERVAL).await;
+    }
 }
 
 async fn install_available_update(app: &AppHandle) -> tauri_plugin_updater::Result<Option<String>> {
