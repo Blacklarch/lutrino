@@ -2,6 +2,14 @@
 
 Lutrino is a macOS app for browsing installed Homebrew packages, managing updates, and tracking app and tool releases from GitHub.
 
+## Install on macOS
+
+1. Download the universal `.dmg` from the [latest GitHub release](https://github.com/Blacklarch/lutrino/releases/latest). It supports Apple silicon and Intel Macs.
+2. Open the DMG and drag **Lutrino** into **Applications**.
+3. Open Lutrino from Applications. If Gatekeeper asks for approval, see [Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445).
+
+Lutrino checks for signed app updates by default. Use **Settings → Updates → Automatically update Lutrino** to change that preference. An installed update takes effect the next time you open Lutrino.
+
 ## Build on macOS
 
 ### Install the build tools
@@ -32,9 +40,9 @@ From the cloned repository, run `npm ci` if you haven't already. Then run `npm r
 
 ## Publishing a macOS update
 
-Official builds check for newer stable releases at launch and every four hours while running. They verify the update signature and install it automatically. The new version starts the next time the user quits and reopens Lutrino.
+Official builds check for newer stable releases at launch and every four hours while running. They verify the update signature and install it automatically. The new version starts the next time the user quits and reopens Lutrino. Users can turn this off in Settings → Updates → Automatically update Lutrino.
 
-1. Bump the version in `src-tauri/tauri.conf.json` and use the same version for the GitHub release tag, prefixed with `v`.
+1. Bump the Lutrino version in `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json`, and refresh both lockfiles. Use the same version for the GitHub release tag, prefixed with `v`.
 2. Prepare Developer ID signing and notarization for the public DMG. The updater signing key is separate from the Apple certificate. Use the private updater key that matches the public key in `src-tauri/tauri.release.conf.json`. [Tauri macOS signing and notarization](https://v2.tauri.app/distribute/sign/macos/)
 3. Build a universal DMG and generate its update manifest from the repository root. Adjust the key path if your copy is stored elsewhere.
 

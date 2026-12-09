@@ -7,6 +7,7 @@ export interface Settings {
   defaultLayout: "grid" | "list";
   defaultSort: "name" | "recent";
   showDependencies: boolean;
+  autoUpdateLutrino: boolean;
   checkOnLaunch: boolean;
   /** Let Homebrew remove old versions after an update. */
   cleanup: boolean;
@@ -22,6 +23,7 @@ export const defaultSettings: Settings = {
   defaultLayout: "grid",
   defaultSort: "name",
   showDependencies: false,
+  autoUpdateLutrino: true,
   checkOnLaunch: false,
   cleanup: true,
   confirmUninstall: true,
