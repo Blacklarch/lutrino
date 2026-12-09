@@ -1,0 +1,20 @@
+import React from "react";
+import ReactDOM from "react-dom/client";
+import "@fontsource-variable/inter";
+import "@fontsource/space-grotesk/500.css";
+import "@fontsource/space-grotesk/600.css";
+import "@fontsource/space-grotesk/700.css";
+import "./styles.css";
+import App from "./App";
+import { SettingsProvider } from "./lib/settings";
+import { ContextMenuProvider } from "./components/ContextMenu";
+
+ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+  <React.StrictMode>
+    <SettingsProvider>
+      <ContextMenuProvider>
+        <App />
+      </ContextMenuProvider>
+    </SettingsProvider>
+  </React.StrictMode>,
+);

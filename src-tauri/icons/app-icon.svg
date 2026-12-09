@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <clipPath id="squircle"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#0b0a2c"/>
+  <g clip-path="url(#squircle)">
+    <svg x="100" y="100" width="824" height="824" viewBox="100 90 1090 1090">
+<defs>
+    <radialGradient id="midnight" cx="48%" cy="43%" r="72%">
+      <stop stop-color="#0d0c30"/>
+      <stop offset="1" stop-color="#090927"/>
+    </radialGradient>
+    <linearGradient id="fur" gradientUnits="userSpaceOnUse" x1="439" y1="262" x2="589" y2="1051">
+      <stop stop-color="#b18d8a"/>
+      <stop offset=".27" stop-color="#9a7980"/>
+      <stop offset=".57" stop-color="#81646e"/>
+      <stop offset=".83" stop-color="#6e5460"/>
+      <stop offset="1" stop-color="#564354"/>
+    </linearGradient>
+    <linearGradient id="far-ear-fur" x1="0" y1="0" x2="1" y2=".8">
+      <stop stop-color="#93727a"/>
+      <stop offset="1" stop-color="#4f3c50"/>
+    </linearGradient>
+    <linearGradient id="inner-ear-fur" x1=".8" y1="0" x2=".24" y2="1">
+      <stop stop-color="#594352"/>
+      <stop offset="1" stop-color="#7b616b"/>
+    </linearGradient>
+    <linearGradient id="throat-shadow" gradientUnits="userSpaceOnUse" x1="471" y1="665" x2="559" y2="531">
+      <stop stop-color="#b1999e"/>
+      <stop offset=".54" stop-color="#88717f"/>
+      <stop offset="1" stop-color="#655264"/>
+    </linearGradient>
+    <linearGradient id="cream-fur" gradientUnits="userSpaceOnUse" x1="426" y1="377" x2="644" y2="718">
+      <stop stop-color="#fff0df"/>
+      <stop offset=".59" stop-color="#f8e7d7"/>
+      <stop offset="1" stop-color="#efd9cc"/>
+    </linearGradient>
+    <linearGradient id="eye-shade" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#191730"/>
+      <stop offset="1" stop-color="#29213e"/>
+    </linearGradient>
+    <linearGradient id="nose-shade" x1=".38" y1="0" x2=".54" y2="1">
+      <stop stop-color="#372940"/>
+      <stop offset="1" stop-color="#261e37"/>
+    </linearGradient>
+    <linearGradient id="upper-whisker" gradientUnits="userSpaceOnUse" x1="738" y1="413" x2="852" y2="413">
+      <stop stop-color="#725c6b"/>
+      <stop offset=".23" stop-color="#725c6b"/>
+      <stop offset=".245" stop-color="#f5e3dc"/>
+      <stop offset="1" stop-color="#dec9cf"/>
+    </linearGradient>
+    <linearGradient id="lower-whisker" gradientUnits="userSpaceOnUse" x1="724" y1="436" x2="842" y2="436">
+      <stop stop-color="#715a6b"/>
+      <stop offset=".405" stop-color="#715a6b"/>
+      <stop offset=".425" stop-color="#f5e3dc"/>
+      <stop offset="1" stop-color="#dec9cf"/>
+    </linearGradient>
+    <linearGradient id="belly-shadow" gradientUnits="userSpaceOnUse" x1="439" y1="769" x2="770" y2="917">
+      <stop stop-color="#3a2b40"/>
+      <stop offset=".58" stop-color="#2a2137"/>
+      <stop offset="1" stop-color="#26233e"/>
+    </linearGradient>
+    <linearGradient id="panel-cream" gradientUnits="userSpaceOnUse" x1="-90" y1="-146" x2="72" y2="146">
+      <stop stop-color="#f9efeb"/>
+      <stop offset="1" stop-color="#ecded6"/>
+    </linearGradient>
+    <linearGradient id="tile-lavender" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#9a90b1"/>
+      <stop offset="1" stop-color="#8880a5"/>
+    </linearGradient>
+    <linearGradient id="right-paw-fur" gradientUnits="userSpaceOnUse" x1="817" y1="632" x2="904" y2="762">
+      <stop stop-color="#614957"/>
+      <stop offset="1" stop-color="#34283e"/>
+    </linearGradient>
+    <radialGradient id="left-paw-fur" gradientUnits="userSpaceOnUse" cx="307" cy="642" r="363">
+      <stop stop-color="#896c76"/>
+      <stop offset=".52" stop-color="#755a66"/>
+      <stop offset="1" stop-color="#594452"/>
+    </radialGradient>
+    <linearGradient id="tail-fur" gradientUnits="userSpaceOnUse" x1="799" y1="542" x2="759" y2="1064">
+      <stop stop-color="#95747b"/>
+      <stop offset=".44" stop-color="#795d69"/>
+      <stop offset="1" stop-color="#554252"/>
+    </linearGradient>
+    <linearGradient id="tail-light" gradientUnits="userSpaceOnUse" x1="899" y1="542" x2="662" y2="997">
+      <stop stop-color="#a17e81"/>
+      <stop offset=".58" stop-color="#896a73"/>
+      <stop offset="1" stop-color="#876a74"/>
+    </linearGradient>
+    <linearGradient id="paw-fade" gradientUnits="userSpaceOnUse" x1="230" y1="0" x2="295" y2="0">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <mask id="paw-blend" maskUnits="userSpaceOnUse" x="195" y="650" width="377" height="420">
+      <rect x="195" y="650" width="377" height="420" fill="url(#paw-fade)"/>
+    </mask>
+  </defs>
+
+  <rect id="background" width="1254" height="1254" fill="url(#midnight)"/>
+
+  <g id="mascot" transform="translate(17 -32)">
+    <g id="body">
+      <path id="far-ear" fill="url(#far-ear-fur)"
+            d="M715 351 C730 339 749 339 761 350 C775 363 774 384 760 400
+               C748 413 731 414 717 407 Z"/>
+      <path id="silhouette" fill="url(#fur)"
+            d="M271 389 C308 314 394 256 493 246 C597 235 692 275 738 353
+               C748 370 756 386 763 405 C777 443 777 466 758 496
+               C748 512 735 528 726 553 C705 613 719 664 759 705
+               C805 751 868 805 880 878 C897 981 804 1049 705 1065
+               C612 1080 513 1051 437 1011 C352 966 281 908 239 820
+               C211 762 202 694 211 625 C216 580 226 548 242 508
+               C218 494 205 472 209 446 C213 416 237 393 271 389 Z"/>
+      <path id="near-ear-inset" fill="url(#inner-ear-fur)"
+            d="M301 430 C284 423 269 421 258 422 C236 424 219 439 220 458
+               C221 476 234 491 254 496 C267 474 283 451 301 430 Z"/>
+      <path id="throat" fill="url(#throat-shadow)"
+            d="M425 667 C453 594 492 553 565 548 C636 544 704 527 758 496
+               C745 515 735 530 726 553 C712 594 718 659 742 694
+               C642 723 502 729 425 667 Z"/>
+    </g>
+
+    <g id="face">
+      <path id="near-eye" fill="url(#eye-shade)"
+            d="M380 439 C382 404 407 375 441 370 C469 366 499 382 501 408
+               C470 400 432 403 405 427 Z"/>
+      <path id="far-eye" fill="url(#eye-shade)"
+            d="M672 374 C664 360 668 344 678 337 C692 328 716 338 727 365
+               C708 370 690 375 672 374 Z"/>
+      <path id="muzzle-and-chest" fill="url(#cream-fur)"
+            d="M381 434 C412 399 447 384 500 409 C527 405 543 382 565 367
+               C598 345 639 347 672 369 C687 349 709 350 727 367
+               C743 382 759 386 766 411 C774 436 778 456 771 478
+               C761 512 723 528 690 539 C651 552 608 558 566 559
+               C503 560 450 597 428 662 C410 701 346 744 288 753
+               C273 696 288 631 323 579 C294 580 269 567 264 541
+               C258 512 282 481 309 463 C331 448 356 439 381 434 Z"/>
+      <path id="smile" fill="#241d37"
+            d="M627 431 L638 431 C640 442 641 453 638 462
+               C657 478 680 481 698 461 C700 458 701 460 700 463
+               C691 489 658 494 634 476 C609 505 561 515 535 489
+               C531 485 531 482 535 484 C562 503 606 492 626 466
+               C630 460 630 445 627 431 Z"/>
+      <path id="nose" fill="url(#nose-shade)"
+            d="M568 402 C574 379 605 365 632 367 C655 369 675 380 677 394
+               C681 415 660 435 640 440 C619 446 597 440 583 430
+               C573 423 566 414 568 402 Z"/>
+      <g id="near-whiskers" fill="none" stroke="#7b6472" stroke-width="8" stroke-linecap="round">
+        <path d="M333.5 501.5 C377 473 432 454 482 450"/>
+        <path d="M384.5 538.5 C412 508 446 485 485.5 471.5"/>
+      </g>
+      <path id="upper-far-whisker" fill="url(#upper-whisker)"
+            d="M740 413 C775 403 814 409 846 421 C852 423 855 415 849 412
+               C815 398 772 394 742 411 C739 412 738 414 740 413 Z"/>
+      <path id="lower-far-whisker" fill="none" stroke="url(#lower-whisker)" stroke-width="8"
+            stroke-linecap="round" d="M727.5 434.5 C768 434 810 448 838.5 470"/>
+    </g>
+
+    <path id="belly" fill="url(#belly-shadow)"
+          d="M437 954 C411 930 397 892 402 852 C409 792 458 760 515 766
+             C595 773 682 764 742 718 C784 687 829 684 863 710
+             C906 751 879 826 825 879 C774 929 713 956 643 977
+             C572 998 478 993 437 954 Z"/>
+
+    <g id="app-panel" transform="translate(676 712) rotate(-16)">
+      <rect id="panel" x="-159" y="-146" width="318" height="292" rx="82"
+            fill="url(#panel-cream)"/>
+      <g id="app-tiles" fill="url(#tile-lavender)">
+        <rect id="tile-top-left" x="-93" y="-93" width="82" height="82" rx="23"/>
+        <rect id="tile-top-right" x="11" y="-93" width="82" height="82" rx="23"/>
+        <rect id="tile-bottom-left" x="-93" y="11" width="82" height="82" rx="23"/>
+        <rect id="tile-bottom-right" x="11" y="11" width="82" height="82" rx="23"/>
+      </g>
+    </g>
+
+    <g id="paws">
+      <path id="far-paw" fill="url(#right-paw-fur)"
+            d="M903 666 C881 638 854 624 828 632 C805 638 790 658 795 683
+               C800 709 818 722 832 735 C844 746 849 756 847 770
+               C843 793 832 813 814 833 C869 814 911 757 918 712
+               C921 690 914 676 903 666 Z"/>
+      <path id="near-paw" fill="url(#left-paw-fur)" mask="url(#paw-blend)"
+            d="M288 753 C319 696 371 663 434 661 C481 659 523 674 544 703
+               C562 728 558 749 541 765 C536 770 534 775 533 780
+               C519 776 505 766 487 767 C445 771 413 800 404 839
+               C395 876 409 918 434 950 C458 994 491 1027 538 1052
+               C502 1041 468 1027 437 1011 C352 966 281 908 239 820
+               C229 799 221 776 216 753 C238 739 265 740 288 753 Z"/>
+    </g>
+
+    <g id="tail">
+      <path id="tail-silhouette" fill="url(#tail-fur)"
+            d="M430 898 C438 858 475 828 513 824 C560 819 605 846 658 870
+               C694 887 725 898 756 903 C813 857 875 785 895 716
+               C910 663 899 625 882 579 C871 550 884 535 907 541
+               C953 552 995 596 1022 654 C1055 724 1056 793 1032 860
+               C1005 947 935 1010 853 1044 C762 1082 657 1083 561 1059
+               C513 1047 479 1024 455 990 C433 959 424 927 430 898 Z"/>
+      <path id="tail-highlight" fill="url(#tail-light)"
+            d="M616 975 C670 959 718 934 756 903 C813 857 875 785 895 716
+               C910 663 899 625 882 579 C871 550 884 535 907 541
+               C948 551 985 586 1002 627 C1030 693 1025 755 991 812
+               C932 910 813 963 696 980 C669 984 639 986 617 980
+               C612 979 612 977 616 975 Z"/>
+    </g>
+  </g>
+
+    </svg>
+  </g>
+</svg>
