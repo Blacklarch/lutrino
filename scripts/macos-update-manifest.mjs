@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 
 const [bundleDirectory] = process.argv.slice(2);
 if (!bundleDirectory) {
@@ -9,10 +9,13 @@ if (!bundleDirectory) {
 
 const { version } = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
 const archiveName = 'Lutrino.app.tar.gz';
-const archive = join(bundleDirectory, archiveName);
+const archive = resolve(bundleDirectory, archiveName);
 statSync(archive);
-const executable = join(bundleDirectory, 'Lutrino.app', 'Contents', 'MacOS', 'Lutrino');
-execFileSync('lipo', ['-verify_arch', 'arm64', 'x86_64', executable]);
+const executable = resolve(bundleDirectory, 'Lutrino.app', 'Contents', 'MacOS', 'Lutrino');
+const architectures = execFileSync('lipo', ['-archs', executable], { encoding: 'utf8' }).trim().split(/\s+/);
+if (!architectures.includes('arm64') || !architectures.includes('x86_64')) {
+  throw new Error('The updater archive must come from a universal macOS build.');
+}
 const signature = readFileSync(`${archive}.sig`, 'utf8').trim();
 const [, , trustedComment] = Buffer.from(signature, 'base64').toString('utf8').split('\n');
 if (!trustedComment?.split('\t').includes(`version:${version}`)) {
