@@ -168,7 +168,7 @@ export function useGithub(notify: Notify) {
         const failures: string[] = [];
         for (const t of list) {
           try {
-            const r = await github.release(t.repo, t.prerelease);
+            const r = await github.release(t.repo, t.prerelease, false);
             // An app that updated itself reports its own, newer version.
             const own = t.kind === "app" && t.path ? await github.appVersion(t.path) : null;
             const current = own && own !== t.version && own === r.version ? r.version : t.version;
@@ -180,6 +180,11 @@ export function useGithub(notify: Notify) {
               latest: newer ? { tag: r.tag, version: r.version, htmlUrl: r.htmlUrl, notes: r.notes } : null,
             });
           } catch (e) {
+            // Out of lookups for the hour: say so once rather than failing every app.
+            if (String(e).includes("limit of lookups")) {
+              failures.unshift(String(e));
+              break;
+            }
             failures.push(`${t.name}: ${e}`);
           }
         }
@@ -195,7 +200,7 @@ export function useGithub(notify: Notify) {
       run("update", [repo], async () => {
         const t = latest.current.find((x) => x.repo === repo);
         if (!t) return;
-        const r = await github.release(repo, t.prerelease);
+        const r = await github.release(repo, t.prerelease, false);
         const asset = matchingAsset(r, t.assetName);
         if (!asset) throw `${r.tag} has no download for this Mac.`;
         const done = await github.install(repo, asset, t.verify ? r.checksumUrl : null, t.kind === "app" ? t.path : null);

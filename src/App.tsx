@@ -143,7 +143,10 @@ export default function App() {
     if (launched.current) return;
     launched.current = true;
     gh.scan();
-    if (settings.checkOnLaunch && gh.tracked.length) setTimeout(() => gh.check(), 1500);
+    // Skip the launch check if one ran in the last half hour (restarts add up
+    // against GitHub's hourly limit).
+    const stale = gh.tracked.some((t) => !t.checkedAt || Date.now() - t.checkedAt > 30 * 60_000);
+    if (settings.checkOnLaunch && stale) setTimeout(() => gh.check(), 1500);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

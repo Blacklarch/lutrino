@@ -47,8 +47,9 @@ export interface Installed {
 }
 
 export const github = {
-  release: (repo: string, prerelease: boolean): Promise<Release> =>
-    live ? invoke<Release>("github_release", { repo, prerelease }) : delay(600).then(() => sampleRelease(repo, prerelease)),
+  /** `details` also fetches the description and homepage: one more GitHub lookup. */
+  release: (repo: string, prerelease: boolean, details = true): Promise<Release> =>
+    live ? invoke<Release>("github_release", { repo, prerelease, details }) : delay(600).then(() => sampleRelease(repo, prerelease)),
 
   /** `replace`: the installed app this updates, so the new one goes in its place. */
   install: (repo: string, asset: Asset, checksumUrl: string | null, replace: string | null = null): Promise<Installed> => {

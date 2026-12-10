@@ -47,7 +47,12 @@ export function Updates({ hb, gh, railCollapsed, onShowTracked }: { hb: Homebrew
       return next;
     });
 
-  const checking = job?.kind === "update";
+  // Check now covers both sources: Homebrew and tracked GitHub releases.
+  const checking = job?.kind === "update" || gh.job?.kind === "check";
+  const checkAll = () => {
+    hb.checkForUpdates();
+    if (gh.tracked.length) gh.check();
+  };
   const upgrading = job?.kind === "upgrade";
 
   return (
@@ -77,7 +82,7 @@ export function Updates({ hb, gh, railCollapsed, onShowTracked }: { hb: Homebrew
               </p>
             </div>
             <div className="row">
-              <button className="btn" onClick={hb.checkForUpdates} disabled={!!job || firstLoad}>
+              <button className="btn" onClick={checkAll} disabled={!!job || !!gh.job || firstLoad}>
                 {checking ? <Spinner /> : <Icon name="refresh" />}
                 {checking ? "Checking…" : "Check now"}
               </button>
