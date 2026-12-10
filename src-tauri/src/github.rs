@@ -6,6 +6,7 @@
 //! Network calls go through the system's curl, so Lutrino needs no HTTP stack.
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
@@ -249,21 +250,95 @@ fn rank(assets: Vec<ApiAsset>, host: Arch) -> (Vec<Asset>, usize, Option<String>
 
 // ---------- Talking to GitHub ----------
 
+/// A GitHub token lifts the limit from 60 lookups an hour to 5,000. Taken from
+/// GITHUB_TOKEN / GH_TOKEN, or from the GitHub CLI if you're signed in to it.
+fn token() -> Option<&'static str> {
+    static TOKEN: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    TOKEN
+        .get_or_init(|| {
+            for var in ["GITHUB_TOKEN", "GH_TOKEN"] {
+                if let Ok(t) = std::env::var(var) {
+                    if !t.trim().is_empty() {
+                        return Some(t.trim().to_string());
+                    }
+                }
+            }
+            ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"].iter().find(|p| Path::new(p).exists()).and_then(|gh| {
+                let out = Command::new(gh).args(["auth", "token"]).output().ok()?;
+                let t = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                (out.status.success() && !t.is_empty()).then_some(t)
+            })
+        })
+        .as_deref()
+}
+
 fn curl() -> Command {
     let mut c = Command::new("/usr/bin/curl");
     c.args(["-sS", "-L", "--max-time", "30", "-H", "User-Agent: Lutrino", "-H", "Accept: application/vnd.github+json"]);
-    // A token, if the user has one set, lifts GitHub's limit of 60 lookups an hour.
-    if let Ok(t) = std::env::var("GITHUB_TOKEN") {
-        if !t.is_empty() {
-            c.arg("-H").arg(format!("Authorization: Bearer {t}"));
-        }
+    if let Some(t) = token() {
+        c.arg("-H").arg(format!("Authorization: Bearer {t}"));
     }
     c
 }
 
+/// GitHub's answers, kept with their ETag. Asking again with the ETag gets
+/// "304 Not Modified" when nothing changed, which a signed-in lookup gets free.
+fn etag_cache_path() -> Option<PathBuf> {
+    let home = std::env::var_os("HOME")?;
+    Some(PathBuf::from(home).join("Library/Caches/com.lutrino.app/github-etags.json"))
+}
+
+type EtagCache = HashMap<String, (String, String)>;
+
+fn etag_cache() -> &'static Mutex<EtagCache> {
+    static CACHE: std::sync::OnceLock<Mutex<EtagCache>> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| {
+        let saved = etag_cache_path()
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default();
+        Mutex::new(saved)
+    })
+}
+
+fn save_etag_cache(cache: &EtagCache) {
+    if let Some(p) = etag_cache_path() {
+        if let Some(dir) = p.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        if let Ok(t) = serde_json::to_string(cache) {
+            let _ = std::fs::write(p, t);
+        }
+    }
+}
+
+/// When GitHub's hourly limit runs out: the Unix time it resets, if known.
+static LIMITED_UNTIL: Mutex<u64> = Mutex::new(0);
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+fn limit_message(reset: u64) -> String {
+    let mins = reset.saturating_sub(now_secs()).div_ceil(60).max(1);
+    let wait = if mins >= 60 { "an hour".to_string() } else if mins == 1 { "a minute".to_string() } else { format!("{mins} minutes") };
+    let fix = if token().is_some() { "" } else { " Signing in to the GitHub CLI (gh auth login) raises the limit." };
+    format!("GitHub's limit of lookups an hour has been reached. Try again in {wait}.{fix}")
+}
+
 fn get_json(url: &str) -> Result<(u16, String), String> {
-    let out = curl()
-        .args(["-w", "\n%{http_code}"])
+    // Don't spend more lookups while GitHub is refusing them.
+    let until = *LIMITED_UNTIL.lock().unwrap();
+    if until > now_secs() {
+        return Err(limit_message(until));
+    }
+    let cached = etag_cache().lock().unwrap().get(url).cloned();
+    let mut c = curl();
+    if let Some((etag, _)) = &cached {
+        c.arg("-H").arg(format!("If-None-Match: {etag}"));
+    }
+    let out = c
+        .args(["-w", "\n%{http_code}\t%header{etag}\t%header{x-ratelimit-remaining}\t%header{x-ratelimit-reset}"])
         .arg(url)
         .output()
         .map_err(|e| format!("Couldn't reach GitHub: {e}"))?;
@@ -272,40 +347,61 @@ fn get_json(url: &str) -> Result<(u16, String), String> {
         return Err(format!("Couldn't reach GitHub. {}", err.trim().trim_start_matches("curl: ")));
     }
     let text = String::from_utf8_lossy(&out.stdout).to_string();
-    let (body, code) = text.rsplit_once('\n').unwrap_or(("", &text));
-    Ok((code.trim().parse().unwrap_or(0), body.to_string()))
+    let (body, meta) = text.rsplit_once('\n').unwrap_or(("", &text));
+    let mut meta = meta.split('\t');
+    let code: u16 = meta.next().unwrap_or("").trim().parse().unwrap_or(0);
+    let etag = meta.next().unwrap_or("").trim().to_string();
+    let remaining = meta.next().unwrap_or("").trim().to_string();
+    let reset: u64 = meta.next().unwrap_or("").trim().parse().unwrap_or(0);
+
+    if (code == 403 || code == 429) && (remaining == "0" || body.contains("rate limit")) {
+        let reset = if reset > 0 { reset } else { now_secs() + 15 * 60 };
+        *LIMITED_UNTIL.lock().unwrap() = reset;
+        return Err(limit_message(reset));
+    }
+    if code == 304 {
+        if let Some((_, body)) = cached {
+            return Ok((200, body));
+        }
+    }
+    if code == 200 && !etag.is_empty() {
+        let mut cache = etag_cache().lock().unwrap();
+        cache.insert(url.to_string(), (etag, body.to_string()));
+        save_etag_cache(&cache);
+    }
+    Ok((code, body.to_string()))
 }
 
-fn api_error(code: u16, body: &str, repo: &str) -> String {
+fn api_error(code: u16, repo: &str) -> String {
     match code {
         404 => format!("No releases found for {repo}."),
-        403 | 429 if body.contains("rate limit") => {
-            "GitHub's limit of 60 lookups an hour has been reached. Try again later.".into()
-        }
         _ => format!("GitHub answered with an error ({code})."),
     }
 }
 
-fn fetch_release(repo: &str, prerelease: bool) -> Result<Release, String> {
+/// `details` also fetches the repo's description and homepage: worth a second
+/// lookup when adding an app, not on every update check.
+fn fetch_release(repo: &str, prerelease: bool, details: bool) -> Result<Release, String> {
     let api = format!("https://api.github.com/repos/{repo}");
     let release: ApiRelease = if prerelease {
         let (code, body) = get_json(&format!("{api}/releases?per_page=15"))?;
         if code != 200 {
-            return Err(api_error(code, &body, repo));
+            return Err(api_error(code, repo));
         }
         let list: Vec<ApiRelease> = serde_json::from_str(&body).map_err(|e| e.to_string())?;
         list.into_iter().find(|r| !r.draft).ok_or_else(|| format!("{repo} has no releases yet."))?
     } else {
         let (code, body) = get_json(&format!("{api}/releases/latest"))?;
         if code != 200 {
-            return Err(api_error(code, &body, repo));
+            return Err(api_error(code, repo));
         }
         serde_json::from_str(&body).map_err(|e| e.to_string())?
     };
 
     // Description and homepage are nice to have; a failure here isn't fatal.
-    let info: Option<ApiRepo> = get_json(&api)
-        .ok()
+    let info: Option<ApiRepo> = details
+        .then(|| get_json(&api).ok())
+        .flatten()
         .filter(|(c, _)| *c == 200)
         .and_then(|(_, b)| serde_json::from_str(&b).ok());
 
@@ -761,9 +857,9 @@ pub async fn github_scan() -> Result<Vec<Found>, String> {
 // ---------- Commands ----------
 
 #[tauri::command]
-pub async fn github_release(repo: String, prerelease: bool) -> Result<Release, String> {
+pub async fn github_release(repo: String, prerelease: bool, details: Option<bool>) -> Result<Release, String> {
     let repo = parse_repo(&repo)?;
-    tauri::async_runtime::spawn_blocking(move || fetch_release(&repo, prerelease))
+    tauri::async_runtime::spawn_blocking(move || fetch_release(&repo, prerelease, details.unwrap_or(true)))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -891,8 +987,23 @@ mod tests {
 
     /// Looks up a real repo. Read-only; skipped when offline or rate limited.
     #[test]
+    fn reuses_cached_answers() {
+        let url = "https://api.github.com/repos/BurntSushi/ripgrep/releases/latest";
+        let first = get_json(url);
+        let second = get_json(url);
+        match (first, second) {
+            (Ok((200, a)), Ok((200, b))) => {
+                assert_eq!(a, b);
+                assert!(etag_cache().lock().unwrap().contains_key(url));
+            }
+            // Offline or out of lookups: nothing to check here.
+            (a, b) => eprintln!("skipped: {a:?} / {b:?}"),
+        }
+    }
+
+    #[test]
     fn looks_up_a_real_release() {
-        match fetch_release("BurntSushi/ripgrep", false) {
+        match fetch_release("BurntSushi/ripgrep", false, true) {
             Ok(r) => {
                 assert!(!r.tag.is_empty());
                 assert!(r.assets.iter().any(|a| a.name.contains("apple-darwin")), "{:?}", r.assets);
