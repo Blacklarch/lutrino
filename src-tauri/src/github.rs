@@ -272,13 +272,57 @@ fn token() -> Option<&'static str> {
         .as_deref()
 }
 
-fn curl() -> Command {
-    let mut c = Command::new("/usr/bin/curl");
-    c.args(["-sS", "-L", "--max-time", "30", "-H", "User-Agent: Lutrino", "-H", "Accept: application/vnd.github+json"]);
-    if let Some(t) = token() {
-        c.arg("-H").arg(format!("Authorization: Bearer {t}"));
+/// A curl request to GitHub. A token never goes in curl's arguments, which any
+/// process on the Mac can read (`ps`): it's written to curl's stdin as a config
+/// file instead (`--config -`). Without a token the command is plain curl.
+struct Curl {
+    cmd: Command,
+    /// curl config lines to send on stdin; only set when there's a token.
+    config: Option<String>,
+}
+
+impl Curl {
+    fn new(token: Option<&str>) -> Self {
+        let mut cmd = Command::new("/usr/bin/curl");
+        cmd.args(["-sS", "-L", "--max-time", "30", "-H", "User-Agent: Lutrino", "-H", "Accept: application/vnd.github+json"]);
+        let config = token.map(|t| {
+            cmd.args(["--config", "-"]);
+            // curl config syntax: a quoted value, with \ and " escaped.
+            let value = format!("Authorization: Bearer {t}").replace('\\', "\\\\").replace('"', "\\\"");
+            format!("header = \"{value}\"\n")
+        });
+        Curl { cmd, config }
     }
-    c
+
+    fn arg(&mut self, a: impl AsRef<std::ffi::OsStr>) -> &mut Self {
+        self.cmd.arg(a);
+        self
+    }
+
+    fn args<I: IntoIterator<Item = S>, S: AsRef<std::ffi::OsStr>>(&mut self, a: I) -> &mut Self {
+        self.cmd.args(a);
+        self
+    }
+
+    fn output(&mut self) -> std::io::Result<std::process::Output> {
+        let Some(config) = &self.config else {
+            return self.cmd.output();
+        };
+        use std::io::Write;
+        use std::process::Stdio;
+        let mut child = self.cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+        let written = child.stdin.take().map(|mut stdin| stdin.write_all(config.as_bytes()));
+        // stdin is closed here, so curl sees the end of its config.
+        let out = child.wait_with_output()?;
+        if let Some(Err(e)) = written {
+            return Err(e);
+        }
+        Ok(out)
+    }
+}
+
+fn curl() -> Curl {
+    Curl::new(token())
 }
 
 /// GitHub's answers, kept with their ETag. Asking again with the ETag gets
@@ -455,7 +499,15 @@ fn log(app: &AppHandle, line: impl Into<String>) {
 }
 
 fn run(cmd: &mut Command, what: &str) -> Result<String, String> {
-    let out = cmd.output().map_err(|e| format!("Couldn't {what}: {e}"))?;
+    finish(cmd.output(), what)
+}
+
+fn run_curl(c: &mut Curl, what: &str) -> Result<String, String> {
+    finish(c.output(), what)
+}
+
+fn finish(out: std::io::Result<std::process::Output>, what: &str) -> Result<String, String> {
+    let out = out.map_err(|e| format!("Couldn't {what}: {e}"))?;
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).to_string())
     } else {
@@ -630,11 +682,11 @@ fn do_install(app: &AppHandle, repo: &str, asset_name: &str, url: &str, checksum
     let file = work.join(safe_file_name(asset_name));
 
     log(app, format!("Downloading {asset_name}"));
-    run(curl().args(["--fail", "-o"]).arg(&file).arg(url), "download it")?;
+    run_curl(curl().args(["--fail", "-o"]).arg(&file).arg(url), "download it")?;
 
     if let Some(sums) = checksum_url {
         log(app, "Checking the download against the published checksum");
-        let list = run(curl().arg("--fail").arg(sums), "download the checksum")?;
+        let list = run_curl(curl().arg("--fail").arg(sums), "download the checksum")?;
         match expected_hash(&list, asset_name) {
             Some(want) if want == sha256(&file)? => log(app, "Checksum matches"),
             Some(_) => return Err("The download doesn't match its published checksum, so it wasn't installed.".into()),
@@ -986,6 +1038,69 @@ mod tests {
     }
 
     /// Looks up a real repo. Read-only; skipped when offline or rate limited.
+    /// Serves one request on localhost and returns its request line and headers.
+    fn capture_one_request(mut c: Curl) -> (String, std::process::Output) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/check", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            let (mut conn, _) = listener.accept().unwrap();
+            let mut req = Vec::new();
+            let mut buf = [0u8; 1024];
+            while !req.windows(4).any(|w| w == b"\r\n\r\n") {
+                let n = conn.read(&mut buf).unwrap();
+                if n == 0 {
+                    break;
+                }
+                req.extend_from_slice(&buf[..n]);
+            }
+            conn.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok").unwrap();
+            String::from_utf8_lossy(&req).to_string()
+        });
+        let out = c.arg(&url).output().unwrap();
+        (server.join().unwrap(), out)
+    }
+
+    fn arg_list(c: &Curl) -> Vec<String> {
+        c.cmd.get_args().map(|a| a.to_string_lossy().to_string()).collect()
+    }
+
+    #[test]
+    fn sends_a_token_without_putting_it_in_arguments() {
+        // A dummy token, with a quote and backslash to exercise config escaping.
+        let token = r#"dummy_token_123"\end"#;
+        let c = Curl::new(Some(token));
+        let args = arg_list(&c);
+        assert!(args.iter().all(|a| !a.contains("dummy_token")), "token leaked into arguments: {args:?}");
+        assert!(args.windows(2).any(|w| w == ["--config", "-"]));
+
+        let (request, out) = capture_one_request(c);
+        assert!(out.status.success(), "curl failed: {}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "ok");
+        assert!(
+            request.lines().any(|l| l == format!("Authorization: Bearer {token}")),
+            "header missing or altered in request:\n{request}"
+        );
+        assert!(request.contains("User-Agent: Lutrino"));
+    }
+
+    #[test]
+    fn anonymous_requests_are_unchanged() {
+        let c = Curl::new(None);
+        assert!(c.config.is_none());
+        // Exactly the arguments curl got before tokens moved to stdin.
+        assert_eq!(
+            arg_list(&c),
+            ["-sS", "-L", "--max-time", "30", "-H", "User-Agent: Lutrino", "-H", "Accept: application/vnd.github+json"]
+        );
+
+        let (request, out) = capture_one_request(c);
+        assert!(out.status.success(), "curl failed: {}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "ok");
+        assert!(!request.to_ascii_lowercase().contains("authorization"), "anonymous request sent auth:\n{request}");
+        assert!(request.contains("Accept: application/vnd.github+json"));
+    }
+
     #[test]
     fn reuses_cached_answers() {
         let url = "https://api.github.com/repos/BurntSushi/ripgrep/releases/latest";
